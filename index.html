@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How does an AI actually see your drawing?</title>
+  <meta name="description" content="Draw an X or an O, look inside the 64 weights, break the network, then train your own. Plain HTML, CSS and JavaScript.">
+  <meta property="og:title" content="How does an AI actually see your drawing?">
+  <meta property="og:description" content="Draw X or O, look inside the weights, and break the network in one click.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="How does an AI actually see your drawing?">
+  <meta name="twitter:description" content="Draw X or O, look inside the weights, and break the network in one click.">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23171b22'/%3E%3Crect x='6' y='6' width='8' height='8' rx='2' fill='%233ddc97'/%3E%3Crect x='18' y='6' width='8' height='8' rx='2' fill='%23e9ecf1'/%3E%3Crect x='6' y='18' width='8' height='8' rx='2' fill='%23e9ecf1'/%3E%3Crect x='18' y='18' width='8' height='8' rx='2' fill='%23ff5c6c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span>Tiny Brain</div>
+  <div class="top-btns">
+    <button id="mute-btn" type="button">Sound: on</button>
+    <button id="reset-all" type="button">Reset</button>
+  </div>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>How does an AI actually see your drawing?</h1>
+    <p>Draw an X or an O. Look inside its brain. Break it. Then train your own.</p>
+  </section>
+
+  <nav class="steps">
+    <button class="step active" type="button" data-goto="1">1. Play</button>
+    <button class="step" type="button" data-goto="2">2. X-ray</button>
+    <button class="step" type="button" data-goto="3">3. Break</button>
+    <button class="step" type="button" data-goto="4">4. Train</button>
+  </nav>
+
+  <!-- Step 1: draw and watch it guess -->
+  <section class="stage" data-stage="1">
+    <div class="cols">
+      <div>
+        <div class="card">
+          <div class="card-top"><span>Your drawing</span><span class="dim">8 × 8 pixels</span></div>
+          <div class="pad drawing" id="play-pad" aria-label="Drawing pad"></div>
+          <div class="result">
+            <div class="guess" id="play-verdict">
+              <span class="big" id="play-label">X</span>
+              <span><small id="play-kicker">The AI guesses</small><b id="play-conf">100%</b></span>
+            </div>
+            <div class="bars">
+              <div class="bar"><span>X</span><div class="track"><div class="fill x" id="play-bar-x"></div></div><span id="play-pct-x">0%</span></div>
+              <div class="bar"><span>O</span><div class="track"><div class="fill o" id="play-bar-o"></div></div><span id="play-pct-o">0%</span></div>
+            </div>
+          </div>
+          <div class="tools">
+            <button id="play-preset-x" type="button">Load X</button>
+            <button id="play-preset-o" type="button">Load O</button>
+            <button id="play-clear" type="button">Clear</button>
+          </div>
+        </div>
+      </div>
+      <div class="right">
+        <h2>Draw. Watch it guess.</h2>
+        <p>Drag on the grid to draw an X or an O. It guesses again after every pixel you add.</p>
+        <p class="note">Try both shapes. It only has 64 pixels and one sum to judge.</p>
+        <button class="primary" type="button" data-goto="2">Look inside →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 2: see the weights -->
+  <section class="stage" data-stage="2" hidden>
+    <div class="cols">
+      <div>
+        <div class="xray-grid">
+          <div class="card">
+            <div class="card-top"><span>Your pixels</span><span class="dim">tap to toggle</span></div>
+            <div class="pad drawing" id="xray-input" aria-label="Input pixels"></div>
+          </div>
+          <div class="card">
+            <div class="card-top"><span>Weights</span><span class="dim">what it learned</span></div>
+            <div class="pad weights" id="xray-weights" aria-label="Weight map"></div>
+            <div class="legend">
+              <span><i class="sw green"></i>green pushes O</span>
+              <span><i class="sw red"></i>red pushes X</span>
+            </div>
+          </div>
+        </div>
+        <div class="result">
+          <div class="score-box"><small>Score</small><b id="xray-score">0.00</b></div>
+          <div class="bars">
+            <div class="bar"><span>X</span><div class="track"><div class="fill x" id="xray-bar-x"></div></div><span id="xray-pct-x">0%</span></div>
+            <div class="bar"><span>O</span><div class="track"><div class="fill o" id="xray-bar-o"></div></div><span id="xray-pct-o">0%</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="right">
+        <h2>It only adds numbers.</h2>
+        <p>The AI sees no shape. It multiplies every lit pixel by a weight and adds it all up. Tap pixels to change the score.</p>
+        <div class="formula">
+          <div><b>score</b> = Σ pixel × weight</div>
+          <div><b>P(O)</b> = 1 / (1 + e<sup>−score</sup>)</div>
+        </div>
+        <div class="inspect" id="xray-inspect">Tap a weight to see its number.</div>
+        <button class="primary" type="button" data-goto="3">Break it →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 3: shift the drawing -->
+  <section class="stage" data-stage="3" hidden>
+    <div class="cols">
+      <div>
+        <div class="card">
+          <div class="card-top"><span>Same drawing, moved</span><span class="dim" id="break-shift-label">+0 px</span></div>
+          <div class="pad" id="break-pad" aria-label="Shifted drawing"></div>
+          <div class="result">
+            <div class="guess" id="break-verdict">
+              <span class="big" id="break-label">X</span>
+              <span><small id="break-kicker">Now it guesses</small><b id="break-conf">100%</b></span>
+            </div>
+            <div class="bars">
+              <div class="bar"><span>X</span><div class="track"><div class="fill x" id="break-bar-x"></div></div><span id="break-pct-x">0%</span></div>
+              <div class="bar"><span>O</span><div class="track"><div class="fill o" id="break-bar-o"></div></div><span id="break-pct-o">0%</span></div>
+            </div>
+          </div>
+          <p class="before" id="break-before">At its original spot: X 100%.</p>
+          <div class="tools">
+            <button class="primary" id="break-shift-btn" type="button">Shift right +2 px</button>
+            <label class="slider">
+              <span>Move right</span>
+              <input id="break-slider" type="range" min="0" max="3" step="1" value="0">
+              <b id="break-slider-val">0 px</b>
+            </label>
+            <button id="break-reset" type="button">Reset shift</button>
+          </div>
+        </div>
+      </div>
+      <div class="right">
+        <h2>Two pixels. Total confusion.</h2>
+        <p>Same shape. Same network. Only the position changes. Move your drawing and watch the score flip.</p>
+        <p class="note">It never learned what an X is. It learned where ink usually sits.</p>
+        <button class="primary" type="button" data-goto="4">Train your own →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 4: train your own model -->
+  <section class="stage" data-stage="4" hidden>
+    <div class="cols">
+      <div>
+        <div class="card">
+          <div class="card-top"><span>Your canvas</span><span class="dim">8 × 8 pixels</span></div>
+          <div class="pad drawing" id="lab-pad" aria-label="Sandbox drawing pad"></div>
+          <div class="result">
+            <div class="guess" id="lab-verdict">
+              <span class="big" id="lab-label">?</span>
+              <span><small id="lab-kicker">Your model guesses</small><b id="lab-conf">–</b></span>
+            </div>
+            <div class="bars">
+              <div class="bar"><span>A</span><div class="track"><div class="fill x" id="lab-bar-a"></div></div><span id="lab-pct-a">50%</span></div>
+              <div class="bar"><span>B</span><div class="track"><div class="fill o" id="lab-bar-b"></div></div><span id="lab-pct-b">50%</span></div>
+            </div>
+          </div>
+          <div class="tools">
+            <button class="save-a" id="save-a" type="button"><i class="dot a"></i>Save as A</button>
+            <button class="save-b" id="save-b" type="button"><i class="dot b"></i>Save as B</button>
+            <button id="lab-clear" type="button">Clear</button>
+          </div>
+        </div>
+        <div class="card examples-card">
+          <div class="card-top"><span>Examples</span><span class="dim">tap one to remove</span></div>
+          <div class="examples">
+            <div class="ex-row">
+              <span class="ex-name"><i class="dot a"></i>A <b id="count-a">0</b></span>
+              <div class="ex-list" id="ex-a"></div>
+            </div>
+            <div class="ex-row">
+              <span class="ex-name"><i class="dot b"></i>B <b id="count-b">0</b></span>
+              <div class="ex-list" id="ex-b"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="right">
+        <h2>Teach it your own rule.</h2>
+        <p>Draw at least 2 shapes for A and 2 for B, then press Train.</p>
+        <p class="note">Try X for A and O for B, or make up your own pair. Watch the weights change as it learns.</p>
+        <div class="lab-btns">
+          <button class="primary" id="train-btn" type="button" disabled>Train</button>
+          <button id="lab-reset" type="button">Reset model</button>
+        </div>
+        <p class="hint" id="lab-hint">Add 2+ examples of A and B to start.</p>
+        <div class="lab-brain">
+          <div class="pad weights" id="lab-weights" aria-label="Your model's weights"></div>
+          <div>
+            <div class="legend">
+              <span><i class="sw green"></i>green votes B</span>
+              <span><i class="sw red"></i>red votes A</span>
+            </div>
+            <p class="tiny">This grid is the whole brain. Every round of training moves these numbers.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="finale" id="finale" hidden>
+      <div>
+        <h3>You just trained a neural network in your browser.</h3>
+        <p>Now try to break it in one move. Then send it to a friend and see if they can.</p>
+      </div>
+      <button class="primary" id="share-btn" type="button">Copy link</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Built with plain HTML, CSS and JavaScript for the Hour of AI Explorables challenge.</span>
+  <span>No AI images. No AI sound. Everything runs in your browser.</span>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
